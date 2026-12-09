@@ -6,6 +6,9 @@ typeset binary
 typeset tool
 typeset name
 typeset objectFileSuffix
+typeset std
+typeset null_literal
+typeset void_arg
 typeset -A beforeAll afterAll beforeEach afterEach testcases
 typeset symbols
 typeset -a fixtures
@@ -14,6 +17,9 @@ typeset -A tools
 tool=objdump
 name=fixtures
 objectFileSuffix=.o
+
+null_literal=NULL
+void_arg=void
 
 PROG=$0
 
@@ -126,6 +132,12 @@ Options:
   -s PATTERN  Strip this prefix PATTERN from symbols before using them;
               PATTERN needs to be understood by grep.
               Example: -s _ to strip a leading underscore from the symbol names.
+  -std=STD    Use STD as the C standard for generated code.
+              Accepts c23, c17, c11, c99, c90.
+              Accepts c89 as an alias for c90.
+              Accepts gnu89, gnu90, gnu99, gnu11, gnu17, gnu23.
+              Accepts c2y, gnu2y as aliases for c23.
+              Defaults to c90. When set to c23, uses nullptr instead of NULL.
   -t TOOL     Use TOOL for displaying the symbol table.
               Defaults to objdump.
               Supported tools: $(supportedTools).
@@ -204,7 +216,7 @@ generateExterns() {
         basename=$(getBasename "$file")
         if [ -z "${testcases[$basename]}" ]; then echo "$file: warning: No test cases found." 1>&2; fi
         for extern in ${beforeAll[$basename]} ${afterAll[$basename]} ${beforeEach[$basename]} ${afterEach[$basename]} ${testcases[$basename]}; do
-            echo "extern void $extern(void);"
+            echo "extern void $extern($void_arg);"
         done
     done
 }
@@ -216,14 +228,14 @@ generateFixtureStructures() {
         echo "const aceunit_func_t $(testcasesName "$basename")[] = {"
         for testcase in ${testcases[$basename]}; do echo "    $testcase,"; done
         cat << END
-    NULL,
+    $null_literal,
 };
 
 const AceUnit_Fixture_t $(fixtureName "$basename") = {
-    ${beforeAll[$basename]:-NULL},
-    ${afterAll[$basename]:-NULL},
-    ${beforeEach[$basename]:-NULL},
-    ${afterEach[$basename]:-NULL},
+    ${beforeAll[$basename]:-$null_literal},
+    ${afterAll[$basename]:-$null_literal},
+    ${beforeEach[$basename]:-$null_literal},
+    ${afterEach[$basename]:-$null_literal},
     $(testcasesName "$basename"),
 };
 
@@ -240,7 +252,7 @@ END
         echo "    &$(fixtureName "$basename"),"
     done
     cat <<END
-    NULL,
+    $null_literal,
 };
 END
 }
@@ -252,7 +264,56 @@ generateFixtures() {
     generateFixtureTable
 }
 
+setStd() {
+    case $1 in
+    c89|c90|c99|c11|c17|gnu89|gnu90|gnu99|gnu11|gnu17)
+        null_literal=NULL
+        void_arg=void
+        ;;
+    c23|c2y|gnu23|gnu2y)
+        null_literal=nullptr
+        void_arg=
+        ;;
+    *)
+        echo "$0: error: Unsupported C version $1" 1>&2 ; exit 2
+        ;;
+    esac
+    std=$1
+}
+
+parseLongOptions() {
+    local next_is_std_arg=0
+    for arg in "$@"; do
+        if [ $next_is_std_arg -eq 1 ]; then
+            setStd "$arg"
+            next_is_std_arg=0
+            continue
+        fi
+        case "$arg" in
+        --std=*)
+            setStd "${arg#--std=}"
+            ;;
+        -std=*)
+            setStd "${arg#-std=}"
+            ;;
+        -std)
+            next_is_std_arg=1
+            ;;
+        *)
+            remaining+=("$arg")
+            ;;
+        esac
+    done
+    if [ $next_is_std_arg -eq 1 ]; then
+        echo "$0: error: -std requires an argument" 1>&2 ; exit 2
+    fi
+}
+
 loadToolPlugins
+
+typeset -a remaining
+parseLongOptions "$@"
+set -- "${remaining[@]}"
 
 while getopts "b:hn:o:p:s:t:v" o; do
     case "${o}" in

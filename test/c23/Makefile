@@ -1,0 +1,3 @@
+ACEUNIT_HOME:=../../
+CFLAGS+=-std=c23
+ACEUNIT_FLAGS="-std=c23"

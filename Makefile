@@ -14,7 +14,7 @@ compiler-test: $(versions:%=compiler-test-%)
 
 compiler-test-%:
 	$(MAKE) clean
-	$(MAKE) CFLAGS+="-std=$*" CVERSION:=$*
+	$(MAKE) CFLAGS+="-std=$*" CVERSION:=$* ACEUNIT_FLAGS="$(ACEUNIT_FLAGS) -std=$*"
 
 PREFIX?=/usr/local/
 MANDIR?=share/man

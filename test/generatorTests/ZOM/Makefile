@@ -1,5 +1,7 @@
 ACEUNIT:=../../../bin/aceunit
 
+CSTD:=$(if $(filter $(CVERSION),c23 gnu23 c2y gnu2y),c23,)
+
 define NL
 
 
@@ -14,7 +16,7 @@ SHELL:=bash
 # Test that the generated output is as expected.
 test: $(patsubst %.c,characterize/%,$(wildcard *.c))
 characterize/%: actual/%.c | characterize/
-	diff expected/$*.c actual/$*.c && touch $@
+	diff $(firstword $(wildcard expected/$*.$(CSTD).c) expected/$*.c) actual/$*.c && touch $@
 
 # Given the file has no test cases,
 # When generating the test source,
