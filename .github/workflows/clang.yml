@@ -20,4 +20,6 @@ jobs:
     - name: compiler-test
       run: make CC=clang compiler-test
     - name: coverage-report
-      run: make CC=clang -C test/coverage-clang/
+      run: |
+        make CC=clang -C test/coverage-clang/ clean
+        make CC=clang -C test/coverage-clang/
