@@ -182,7 +182,7 @@ loadFixture() {
     basename=$(getBasename "$file")
     local raw_symbols
     raw_symbols=$(getSymbols "$file" "$prefix" "$strip") || exit $?
-    # shellcheck disable=SC2207
+    # shellcheck disable=SC2206
     symbols=( $raw_symbols )
      beforeAll[$basename]=$( printf '%s\n' "${symbols[@]}" | grep "^${prefix}beforeAll" )
       afterAll[$basename]=$( printf '%s\n' "${symbols[@]}" | grep "^${prefix}afterAll" )
@@ -278,6 +278,7 @@ setStd() {
         echo "$0: error: Unsupported C version $1" 1>&2 ; exit 2
         ;;
     esac
+    # shellcheck disable=SC2034
     std=$1
 }
 
